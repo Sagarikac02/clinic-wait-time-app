@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clinic Wait Time</title>
+<style>
+body{font-family:Arial,sans-serif;max-width:680px;margin:32px auto;padding:0 18px;color:#202733;line-height:1.5}h1{font-size:1.8rem}.panel{border:1px solid #d8dee8;border-radius:12px;padding:18px;margin:18px 0}#message{font-size:1.2rem;font-weight:600}small{color:#5d6878}label{display:block;margin:10px 0 4px}input{padding:9px;width:100%;max-width:220px;box-sizing:border-box}button{margin-top:14px;padding:10px 16px;border:0;border-radius:7px;background:#234f83;color:white;font-weight:600;cursor:pointer}.muted{color:#5d6878}.status{font-size:.95rem}
+</style>
+</head>
+<body>
+<h1>Clinic Wait Time</h1>
+<p class="muted">Check the clinic's latest estimated waiting time before you travel.</p>
+<section class="panel" aria-live="polite">
+<div id="message">Loading current information…</div>
+<p id="updated" class="status"></p>
+<button onclick="loadStatus()">Refresh wait time</button>
+</section>
+<section class="panel">
+<h2>Staff demo controls</h2>
+<p class="muted">For local demonstration only. Enter the current queue information.</p>
+<label><input type="checkbox" id="open" checked style="width:auto"> Clinic is open</label>
+<label for="queue">Patients waiting</label><input id="queue" type="number" min="0" max="500" value="0">
+<label for="avg">Average minutes per patient</label><input id="avg" type="number" min="0" max="240" value="10">
+<br><button onclick="saveStatus()">Save clinic status</button>
+<p id="result" class="status" role="status"></p>
+</section>
+<script>
+async function loadStatus(){
+ const msg=document.getElementById('message'), updated=document.getElementById('updated');
+ try{const r=await fetch('/api/status');const d=await r.json();msg.textContent=d.message;
+ updated.textContent=d.updated_at ? 'Last updated: '+d.updated_at+' (clinic server time)' : 'No update has been entered yet.';
+ }catch(e){msg.textContent='Wait-time information is temporarily unavailable. Please contact the clinic.';updated.textContent='';}
+}
+async function saveStatus(){
+ const result=document.getElementById('result');
+ const payload={is_open:document.getElementById('open').checked,queue_count:Number(document.getElementById('queue').value),avg_minutes:Number(document.getElementById('avg').value)};
+ try{const r=await fetch('/api/admin/status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const d=await r.json();
+ if(!r.ok) throw new Error(d.error||'Could not save'); result.textContent='Saved. '+d.status.message; await loadStatus();
+ }catch(e){result.textContent='Could not save: '+e.message;}
+}
+loadStatus();
+</script>
+</body></html>
